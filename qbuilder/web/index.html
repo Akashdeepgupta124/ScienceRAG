@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science Paper Builder</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --page: #eaf6ec;
+    --sheet: #ffffff;
+    --tint: #f3faf4;
+    --line: #cde5d2;
+    --green: #2c7a46;
+    --green-dark: #1f5c34;
+    --ink: #1c2b21;
+    --muted: #56695c;
+    --warn: #8a4b08;
+    --ui: "Segoe UI", system-ui, sans-serif;
+    --print: Cambria, Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 var(--ui); }
+
+  /* Toolbar */
+  .bar { position: sticky; top: 0; z-index: 1; background: var(--sheet); border-bottom: 1px solid var(--line); }
+  .bar-inner { max-width: 860px; margin: 0 auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .bar h1 { margin: 0 auto 0 0; font-size: 18px; font-weight: 600; color: var(--green-dark); }
+  .bar a { color: var(--green-dark); font-size: 14px; margin-right: 6px; }
+  button { font: 600 14px var(--ui); padding: 9px 16px; border-radius: 6px; border: 1px solid var(--line);
+           background: var(--sheet); color: var(--green-dark); cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--tint); border-color: var(--green); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible { outline: 3px solid #8fcca0; outline-offset: 2px; }
+  button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--green-dark); }
+  progress { display: block; width: 100%; height: 4px; border: 0; appearance: none; background: var(--page); }
+  progress::-webkit-progress-bar { background: var(--page); }
+  progress::-webkit-progress-value { background: var(--green); transition: width .3s; }
+  progress::-moz-progress-bar { background: var(--green); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 20px 20px 60px; }
+  .status { min-height: 24px; margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .status.error { color: var(--warn); font-weight: 600; }
+
+  /* Paper */
+  .sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 40px 48px; }
+  .empty { text-align: center; padding: 72px 32px; }
+  .empty h2 { margin: 0 0 8px; font-size: 24px; color: var(--green-dark); }
+  .empty p { margin: 0 auto 24px; max-width: 46ch; color: var(--muted); }
+  .paper-head { text-align: center; border-bottom: 2px solid var(--ink); padding-bottom: 14px; font-family: var(--print); }
+  .paper-head h2 { margin: 0; font-size: 26px; }
+  .paper-head div { display: flex; justify-content: space-between; margin-top: 10px; }
+  .section { margin: 32px 0 4px; text-align: center; font: 700 17px var(--print); }
+  .section small { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+
+  .question { display: grid; grid-template-columns: 34px minmax(0, 1fr) 28px; gap: 0 8px; padding: 18px 0;
+              border-bottom: 1px solid var(--line); font: 17px/1.55 var(--print); overflow-wrap: anywhere; }
+  .number, .marks { font-weight: 700; }
+  .marks { text-align: right; }
+  .stem { white-space: pre-line; }
+  .options, .parts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+  .options li, .part { display: grid; grid-template-columns: 32px minmax(0, 1fr); }
+  .part.scored { grid-template-columns: 32px minmax(0, 1fr) 20px; }
+  .part .marks { font-weight: 400; }
+  .answer { margin: 8px 0 4px; padding: 8px 12px; background: var(--page); border-radius: 6px; font: 15px/1.5 var(--ui); white-space: pre-line; }
+  body:not(.show-answers) .answer { display: none; }
+  .part .answer { grid-column: 2 / -1; }
+  .tools { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; font: 13px var(--ui); color: var(--muted); }
+  .tools button { padding: 5px 12px; font-size: 13px; margin-left: auto; }
+  .sources { grid-column: 2; margin-top: 8px; font: 13px/1.5 var(--ui); color: var(--muted); }
+  .sources summary { cursor: pointer; }
+  .sources summary:focus-visible { outline: 3px solid #8fcca0; outline-offset: 2px; }
+  .source { margin-top: 8px; padding: 10px 12px; background: var(--tint); border: 1px solid var(--line); border-radius: 6px; }
+  .source b { color: var(--green-dark); }
+  .source p { margin: 6px 0 0; color: var(--ink); white-space: pre-line; }
+  .waiting .stem { color: var(--muted); font: 15px var(--ui); }
+  .waiting.active .stem { color: var(--green); font-weight: 600; }
+
+  @media (max-width: 600px) {
+    .bar h1 { width: 100%; }
+    main { padding: 12px 12px 40px; }
+    .sheet { padding: 24px 16px; }
+    .question { grid-template-columns: 26px minmax(0, 1fr) 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media print {
+    @page { margin: 18mm; }
+    body { background: #fff; }
+    .bar, .status, .tools, .sources { display: none !important; }
+    main, .sheet { max-width: none; margin: 0; padding: 0; border: 0; }
+    .question { break-inside: avoid; border: 0; padding: 10px 0; font-size: 12pt; }
+    .section-start { break-inside: avoid; }
+    .answer { border: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <h1>Science Paper Builder</h1>
+    <a href="/dashboard">Dashboard</a>
+    <button id="answers" aria-pressed="false" hidden>Show answers</button>
+    <button id="print" hidden>Print</button>
+    <button id="stop" hidden>Stop</button>
+    <button id="create" class="primary" hidden>New paper</button>
+  </div>
+  <progress id="progress" max="10" value="0" aria-label="Questions written" hidden></progress>
+</header>
+
+<main>
+  <p id="status" class="status" role="status"></p>
+  <section id="empty" class="sheet empty">
+    <h2>Create a 10-question paper</h2>
+    <p>New questions in the Class 10 board pattern, based on past papers. This usually takes 2 to 6 minutes. Each question appears as soon as it is written.</p>
+    <button id="first" class="primary">Create paper</button>
+  </section>
+  <article id="paper" class="sheet" hidden></article>
+</main>
+
+<script>
+const SECTIONS = {
+  mcq: ["A", "Multiple choice and assertion-reason, 1 mark each"],
+  assertion_reason: ["A", ""],
+  very_short: ["B", "Very short answer, 2 marks each"],
+  short: ["C", "Short answer, 3 marks each"],
+  long: ["D", "Long answer, 5 marks each"],
+  case: ["E", "Case-based, 4 marks each"],
+};
+const MINUTES_PER_MARK = 180 / 80;  // the board allows 3 hours for 80 marks
+const STORAGE_KEY = "science-paper";
+const REVIEW = "Written by AI. Check every question and answer before you use it.";
+
+const $ = id => document.getElementById(id);
+
+// paper = { seed, slots, drafts: {number: draft}, failed: {number: reason}, attempts: {number: count} }
+let paper = null;
+let writing = null;     // number of the question being written, or null
+let controller = null;  // aborts the request in progress
+
+/** Create an element. Text is always inserted as text, never as HTML. */
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function answerBox(text) {
+  return el("div", "answer", text);
+}
+
+function questionBody(draft) {
+  const body = el("div", "", el("div", "stem", draft.stem));
+  if (draft.options.length) {
+    body.append(el("ol", "options", ...draft.options.map((option, i) =>
+      el("li", "", el("span", "", `(${"ABCD"[i]})`), el("span", "", option)))));
+    body.append(answerBox(`Answer: (${draft.answer})\n${draft.solution}`));
+  }
+  if (draft.parts.length) {
+    body.append(el("ol", "parts", ...draft.parts.map((part, i) =>
+      el("li", "part scored", el("span", "", `(${"abc"[i]})`), el("span", "", part.question),
+        el("span", "marks", String(part.marks)), answerBox(`Answer: ${part.answer}`)))));
+  }
+  return body;
+}
+
+/** What each retrieved question was used for. Retrieval lists them in this order. */
+function sourceRole(index) {
+  return index === 0 ? "Starting question" : index < 3 ? "Style example" : "Topic example";
+}
+
+/** The past questions behind a draft. Their texts are fetched when the list is first opened. */
+function sourceList(ids) {
+  const list = el("div", "");
+  const details = el("details", "sources", el("summary", "", `Derived from ${ids.join(", ")}`), list);
+  details.ontoggle = async () => {
+    if (!details.open || list.querySelector(".source")) return;
+    try {
+      const response = await fetch(`/api/sources?ids=${ids.join(",")}`);
+      if (!response.ok) throw new Error();
+      list.replaceChildren(...(await response.json()).map((q, i) =>
+        el("div", "source", el("b", "", q.id), ` ${sourceRole(i)}`, el("br", ""), `From ${q.source}`, el("p", "", q.text))));
+    } catch {
+      list.textContent = "Could not load these questions. Restart the builder, then try again.";
+    }
+  };
+  return details;
+}
+
+function questionRow(slot) {
+  const draft = paper.drafts[slot.number];
+  const active = writing === slot.number;
+  const row = el("div", "question", el("div", "number", `${slot.number}.`));
+  if (draft && !active) {
+    row.append(questionBody(draft));
+  } else {
+    const failed = paper.failed[slot.number];
+    row.classList.add("waiting");
+    row.classList.toggle("active", active);
+    const message = active ? "Writing this question…"
+      : failed ? "The model could not write this one. Try again."
+      : controller ? "Waiting" : "Not written";
+    row.append(el("div", "stem", message));
+  }
+  row.append(el("div", "marks", String(slot.marks)));
+
+  const tools = el("div", "tools", slot.chapter);
+  if (!controller) {
+    const button = el("button", "", draft ? "Rewrite" : "Write");
+    button.setAttribute("aria-label", `${button.textContent} question ${slot.number}`);
+    button.onclick = () => rewrite(slot.number);
+    tools.append(button);
+  }
+  row.append(tools);
+  if (draft && !active) row.append(sourceList(draft.sources));
+  return row;
+}
+
+function render() {
+  const busy = controller !== null;
+  $("empty").hidden = paper !== null;
+  $("paper").hidden = $("answers").hidden = $("print").hidden = paper === null;
+  $("create").hidden = paper === null || busy;
+  $("stop").hidden = $("progress").hidden = !busy;
+  $("first").disabled = busy;
+  if (!paper) return;
+
+  const done = Object.keys(paper.drafts).length;
+  const total = paper.slots.reduce((sum, slot) => sum + slot.marks, 0);
+  const minutes = Math.round(total * MINUTES_PER_MARK / 5) * 5;
+  $("print").disabled = busy || done === 0;
+  $("progress").max = paper.slots.length;
+  $("progress").value = done;
+
+  const head = el("div", "paper-head", el("h2", "", "Science Practice Paper"), el("span", "", "Class 10"),
+    el("div", "", el("span", "", `Time: ${minutes} minutes`), el("span", "", `Maximum marks: ${total}`)));
+  const rows = [];
+  let current = "";
+  for (const slot of paper.slots) {
+    const [letter, note] = SECTIONS[slot.type];
+    const row = questionRow(slot);
+    // A heading is grouped with its first question so that printing never separates them.
+    rows.push(letter === current ? row
+      : el("div", "section-start", el("h3", "section", `Section ${letter}`, el("small", "", note)), row));
+    current = letter;
+  }
+  $("paper").replaceChildren(head, ...rows);
+}
+
+function setStatus(text, isError = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("error", isError);
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(paper)); } catch { /* storage is optional */ }
+}
+
+/** Send a request and pass each event to `handle` as it arrives. */
+async function stream(path, body, handle) {
+  const response = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body), signal: controller.signal,
+  });
+  if (!response.ok) throw new Error("The request was refused. Reload the page and try again.");
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    buffer += value;
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    lines.filter(Boolean).forEach(line => handle(JSON.parse(line)));
+  }
+}
+
+function store(event) {
+  if (event.event === "error") throw new Error(event.error);
+  const number = event.event === "question" ? event.draft.slot.number : event.number;
+  if (event.event === "question") {
+    paper.drafts[number] = event.draft;
+    delete paper.failed[number];
+  } else {
+    paper.failed[number] = event.error;
+  }
+  save();
+  return number;
+}
+
+/** Run one request, keeping the buttons and status line in step. */
+async function run(message, request) {
+  controller = new AbortController();
+  setStatus(message);
+  render();
+  try {
+    await request();
+    setStatus(REVIEW);
+  } catch (error) {
+    if (error.name === "AbortError") setStatus("Stopped. You can still write the missing questions one at a time.");
+    else if (error instanceof TypeError) setStatus("Lost contact with the builder. Check that it is still running in the terminal.", true);
+    else setStatus(error.message, true);
+  } finally {
+    controller = writing = null;
+    render();
+  }
+}
+
+function createPaper() {
+  const hasWork = paper && Object.keys(paper.drafts).length > 0;
+  if (hasWork && !confirm("Replace this paper with a new one?")) return;
+  const seed = Math.floor(Math.random() * 1e9);
+  run("Choosing chapters…", () => stream("/api/paper", { seed }, event => {
+    if (event.event === "plan") {
+      paper = { seed, slots: event.slots, drafts: {}, failed: {}, attempts: {} };
+      writing = 1;
+      save();
+    } else {
+      writing = store(event) + 1;
+    }
+    if (writing <= paper.slots.length) setStatus(`Writing question ${writing} of ${paper.slots.length}…`);
+    render();
+  }));
+}
+
+function rewrite(number) {
+  const attempt = paper.attempts[number] = (paper.attempts[number] || 0) + 1;
+  writing = number;
+  run(`Writing question ${number}…`, () => stream("/api/question", { seed: paper.seed, number, attempt }, store));
+}
+
+$("first").onclick = $("create").onclick = createPaper;
+$("stop").onclick = () => controller?.abort();
+$("print").onclick = () => window.print();
+$("answers").onclick = () => {
+  const shown = document.body.classList.toggle("show-answers");
+  $("answers").textContent = shown ? "Hide answers" : "Show answers";
+  $("answers").setAttribute("aria-pressed", shown);
+};
+
+try { paper = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { paper = null; }
+if (paper) setStatus(REVIEW);
+render();
+</script>
+</body>
+</html>

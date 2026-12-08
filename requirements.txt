@@ -1,0 +1,9 @@
+numpy
+rank-bm25
+chromadb==1.5.9
+grpcio==1.71.0  # needed by chromadb; Windows Application Control blocked the newest release on this computer
+pytest
+
+# Scoring (qbuilder.evaluate)
+ragas==0.4.4
+pandas==2.2.3  # needed by ragas; pinned for the same reason as grpcio

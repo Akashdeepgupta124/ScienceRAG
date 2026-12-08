@@ -1,0 +1,9 @@
+# Past papers and everything made from them: not ours to publish
+output_english/
+data/
+
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.claude/
